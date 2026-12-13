@@ -2,6 +2,14 @@ from openai import OpenAI
 from dotenv import load_dotenv
 import os
 
+from tools import (
+    get_current_time,
+    roll_dice,
+    generate_password,read_text_file)
+
+from tool_manager import execute_tool
+
+
 # Load configuration
 load_dotenv()
 
@@ -53,6 +61,152 @@ while True:
 
     user_input = input("\nYou : ")
     # Save the user's message
+
+    text = user_input.lower()
+
+    if text.startswith("summarize "):
+        filename = user_input[10:].strip()
+        file_content = read_text_file(
+            "data/" + filename
+        )
+
+        prompt = f"""
+        Summarize the following document.
+
+        Document:
+
+        {file_content}
+        """
+
+        response = client.chat.completions.create(
+
+            model=os.getenv("MODEL"),
+
+            messages=[
+
+                {
+                    "role":"system",
+                    "content":"You are a helpful assistant."
+                },
+
+                {
+                    "role":"user",
+                    "content":prompt
+                }
+
+            ]
+
+        )
+
+        print(response.choices[0].message.content)
+        continue
+
+    if text.startswith("explain"):
+        filename = user_input[8:].strip()
+        file_content = read_text_file(
+            "data/" + filename
+        )
+
+        prompt = f"""
+        Explain the following document.
+
+        Document:
+
+        {file_content}
+        """
+
+        response = client.chat.completions.create(
+
+            model=os.getenv("MODEL"),
+
+            messages=[
+
+                {
+                    "role":"system",
+                    "content":"You are a helpful assistant."
+                },
+
+                {
+                    "role":"user",
+                    "content":prompt
+                }
+
+            ]
+
+        )
+
+        print(response.choices[0].message.content)
+        continue
+
+
+
+    if text.startswith("ask"):
+        parts = user_input.split(maxsplit=2)
+        #print(parts)
+        filename = parts[1]
+        question = parts[2]
+
+        file_content = read_text_file(
+            "data/" + filename
+        )
+
+        prompt = f"""
+You are given a document.
+
+Answer the user's question using
+only the information present
+in the document.
+
+If the answer is not available,
+say:
+'I couldn't find that information
+in the document.'
+
+Document:
+
+{file_content}
+
+Question:
+
+{question}
+"""
+
+
+
+        response = client.chat.completions.create(
+
+            model=os.getenv("MODEL"),
+
+            messages=[
+
+                {
+                    "role":"system",
+                    "content":"You are a helpful assistant."
+                },
+
+                {
+                    "role":"user",
+                    "content":prompt
+                }
+
+            ]
+
+        )
+
+        print(response.choices[0].message.content)
+        continue
+
+
+
+
+    tool_result = execute_tool(user_input)
+
+    if tool_result:
+
+        print("\nAI :", tool_result)
+
+        continue
+
     messages.append(
         {
             "role": "user",
