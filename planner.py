@@ -1,53 +1,122 @@
-from openai import OpenAI
-from dotenv import load_dotenv
 import os
 
+from dotenv import load_dotenv
+from openai import OpenAI
+
+
 load_dotenv()
+
 
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
 )
 
-def choose_tool(user_request):
 
-    planner_prompt = f"""
+def build_tool_descriptions(tools):
+
+    descriptions = ""
+
+    for tool in tools:
+
+        descriptions += f"""
+Tool:
+{tool.name}
+
+Description:
+{tool.description}
+
+----------------------------
+"""
+
+    return descriptions
+
+
+def planner(state, tools):
+
+    tool_descriptions = build_tool_descriptions(tools)
+
+    prompt = f"""
 You are an AI planner.
 
-Available tools:
-
-1. get_current_time
-   Use when the user asks for the current date or time.
-
-2. roll_dice
-   Use when the user asks to roll a dice.
-
-3. generate_password
-   Use when the user wants a secure password.
-
-If no tool is required, return:
-
-none
-
-Return ONLY the tool name.
+Your job is to select the next unfinished task
+and the best tool to complete it.
 
 User Request:
 
-{user_request}
+{state["user_request"]}
+
+Tasks:
+
+{state["tasks"]}
+
+Pending Tasks:
+
+{[
+        item["task"]
+        for item in state["tasks"]
+        if item["status"] == "pending"
+    ]}
+
+Completed Actions:
+
+{state["actions"]}
+
+Observations:
+
+{state["observations"]}
+
+Intermediate Results:
+
+{state["results"]}
+
+Available Tools:
+
+{tool_descriptions}
+
+Rules:
+
+1. Select only ONE pending task.
+
+2. The TASK must be copied EXACTLY from the
+   pending task list.
+
+3. Do not change the task wording.
+
+4. Do not select a completed task.
+
+5. Select the best available tool for that task.
+
+6. Use previous observations and results.
+
+7. If an action failed, reconsider the task.
+
+8. If there are no pending tasks,
+   return ONLY the word:
+
+FINISH
+
+9. If tasks are still pending, return exactly
+   two lines in this format:
+
+TASK: <exact pending task>
+TOOL: <tool_name>
+
+10. Do not explain anything.
+
+Next Decision:
 """
 
     response = client.chat.completions.create(
-
         model=os.getenv("MODEL"),
-
         messages=[
             {
-                "role":"system",
-                "content":"You are an AI planner."
+                "role": "system",
+                "content": "You are an AI planner."
             },
             {
-                "role":"user",
-                "content":planner_prompt
+                "role": "user",
+                "content": prompt
             }
         ]
     )
