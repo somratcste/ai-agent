@@ -9,10 +9,13 @@ def create_state(user_request, max_steps=5):
         "actions": [],
         "observations": [],
         "results": [],
+        "memories": [],
         "finished": False,
         "final_answer": ""
     }
 
+def add_memory(state, memory):
+    state["memories"].append(memory)
 
 def add_task(state, task):
 

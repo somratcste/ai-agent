@@ -10,11 +10,16 @@ from state import (
     can_continue,
     finish
 )
+from memory import save_memory,save_semantic_memory
+
+from memory_extractor import extract_memory
+
 
 from task_planner import (
     decompose_task
 )
-
+from state import add_memory
+from memory import search_semantic_memories
 
 def parse_decision(decision):
 
@@ -66,6 +71,17 @@ async def run_agent_loop(
     state = create_state(
         user_request
     )
+
+    memories = search_semantic_memories(
+        user_request,
+        top_k=3
+    )
+
+    for memory in memories:
+        add_memory(
+            state,
+            memory
+        )
 
     # --------------------------------
     # Step 1: Decompose the goal
@@ -160,6 +176,22 @@ async def run_agent_loop(
                 state,
                 answer
             )
+
+            save_memory(
+                user_request,
+                answer
+            )
+
+            fact = extract_memory(
+                user_request,
+                answer
+            )
+
+            if fact != "NONE":
+                save_semantic_memory(fact)
+
+
+
 
             break
 

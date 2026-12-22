@@ -46,6 +46,10 @@ User Request:
 
 {state["user_request"]}
 
+Relevant Previous Memories:
+{state["memories"]}
+
+
 Tasks:
 
 {state["tasks"]}
@@ -87,7 +91,7 @@ Rules:
 
 5. Select the best available tool for that task.
 
-6. Use previous observations and results.
+6. Use previous observations and results, and relevant memories.
 
 7. If an action failed, reconsider the task.
 
@@ -103,6 +107,7 @@ TASK: <exact pending task>
 TOOL: <tool_name>
 
 10. Do not explain anything.
+11. IF the request can be answered directly using conversational memory, standard knowledge, or if tasks list is empty/NONE, respond ONLY with: FINISH
 
 Next Decision:
 """

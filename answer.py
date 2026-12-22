@@ -20,6 +20,9 @@ The user asked:
 
 {state["user_request"]}
 
+Relevant previous memories:
+{state["memories"]}
+
 Tasks:
 {state["tasks"]}
 
@@ -33,6 +36,8 @@ Intermediate Results:
 {state["results"]}
 
 Give the user a natural and concise answer.
+Use relevant previous memories
+when they help answer the user's question.
 
 Do not mention:
 - planner

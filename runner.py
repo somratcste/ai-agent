@@ -10,10 +10,10 @@ from planner import planner
 from executor import execute_action
 from loop import run_agent_loop
 from answer import format_answer
-
+from memory import create_database
 
 async def main():
-
+    create_database()
     client = await connect()
 
     tools = await discover_tools(
