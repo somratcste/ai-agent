@@ -1,78 +1,34 @@
-from pathlib import Path
-
-from advanced_rag import (
-    build_rag,
-    retrieve
-)
-
-from generator import (
-    generate_answer
-)
-
-
-DOCUMENT_PATH = (
-        Path("documents")
-        / "python.txt"
-)
+from manager import run_manager
 
 
 def main():
 
-    text = DOCUMENT_PATH.read_text(
-        encoding="utf-8"
+    print("=" * 50)
+    print(" INTELLIGENT MULTI-AGENT SYSTEM")
+    print("=" * 50)
+
+    task = input(
+        "\nEnter your task: "
     )
 
-    print("Building RAG knowledge base...")
-
-    build_rag(
-        text,
-        DOCUMENT_PATH.name
+    state = run_manager(
+        task
     )
 
-    print(
-        "\nAdvanced RAG is ready."
-    )
+    print("\n" + "=" * 50)
+    print(" RESEARCH")
+    print("=" * 50)
+    print(state["research"])
 
-    while True:
+    print("\n" + "=" * 50)
+    print(" CODE")
+    print("=" * 50)
+    print(state["code"])
 
-        query = input(
-            "\nYou : "
-        ).strip()
-
-        if query.lower() in {
-            "exit",
-            "quit"
-        }:
-            break
-
-        results = retrieve(
-            query,
-            top_k=5
-        )
-
-        print(
-            "\nRetrieved Sources Ranking:"
-        )
-
-        for result in results:
-
-            print(
-                f"- "
-                f"{result['source']} "
-                f"(chunk "
-                f"{result['chunk_id']})"
-            )
-
-        answer = generate_answer(
-            query,
-            results
-        )
-
-        print(
-            "\nRAG :"
-        )
-
-        print(answer)
+    print("\n" + "=" * 50)
+    print(" REVIEW")
+    print("=" * 50)
+    print(state["review"])
 
 
 if __name__ == "__main__":

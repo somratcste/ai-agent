@@ -14,6 +14,18 @@ def create_state(user_request, max_steps=5):
         "final_answer": ""
     }
 
+
+def create_multi_agent_state(task):
+
+    return {
+        "task": task,
+        "research": "",
+        "code": "",
+        "review": "",
+        "history": [],
+        "revision_count": 0
+    }
+
 def add_memory(state, memory):
     state["memories"].append(memory)
 
