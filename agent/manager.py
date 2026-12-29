@@ -1,23 +1,11 @@
-from openai import OpenAI
-from dotenv import load_dotenv
-import os
-
-from research_agent import research
-from coding_agent import write_code
-from reviewer_agent import review
-from state import create_multi_agent_state
-
-
-load_dotenv()
-
-
-client = OpenAI(
-    base_url=os.getenv("BASE_URL"),
-    api_key=os.getenv("API_KEY")
-)
-
-
-MAX_REVISIONS = 3
+from config import MAX_REVISIONS
+from llm import call_llm
+from logger import logger
+from validation import validate_task
+from workers.research_agent import research
+from workers.coding_agent import write_code
+from workers.reviewer_agent import review
+from agent.state import create_state
 
 
 def choose_worker(state):
@@ -68,7 +56,7 @@ Decision rules:
 - If Code exists and there is no Review, choose review.
 
 - If the previous review requested
-  revision and new code has been generated,  choose review again.
+  revision and new code has been generated, choose review again.
 
 - If the latest Review status is
   "approved", choose finish.
@@ -84,8 +72,7 @@ review
 finish
 """
 
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
+    response = call_llm(
         messages=[
             {
                 "role": "user",
@@ -94,20 +81,18 @@ finish
         ]
     )
 
-    return (
-        response
-        .choices[0]
-        .message
-        .content
-        .strip()
-        .lower()
-    )
+    return response.strip().lower()
 
 
 def run_manager(task):
 
-    state = create_multi_agent_state(
+    task = validate_task(task)
+    state = create_state(
         task
+    )
+
+    logger.info(
+        f"Starting manager for task: {task}"
     )
 
     while True:
@@ -116,8 +101,8 @@ def run_manager(task):
             state
         )
 
-        print(
-            f"\nManager selected: {worker}"
+        logger.info(
+            f"Manager selected: {worker}"
         )
 
         if worker == "research":
@@ -138,8 +123,8 @@ def run_manager(task):
                     >= MAX_REVISIONS
             ):
 
-                print(
-                    "Maximum revisions reached."
+                logger.warning(
+                    f"Maximum revisions reached: {MAX_REVISIONS}"
                 )
 
                 break
@@ -181,6 +166,10 @@ def run_manager(task):
             )
 
         elif worker == "finish":
+
+            logger.info(
+                "Manager finished the workflow."
+            )
 
             break
 

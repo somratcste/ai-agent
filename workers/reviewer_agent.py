@@ -1,22 +1,15 @@
-from openai import OpenAI
-from dotenv import load_dotenv
 import json
-import os
 
-
-load_dotenv()
-
-
-client = OpenAI(
-    base_url=os.getenv("BASE_URL"),
-    api_key=os.getenv("API_KEY")
-)
+from llm import call_llm
+from logger import logger
 
 
 def review(
         task,
         code
 ):
+
+    logger.info("Reviewer Agent started")
 
     prompt = f"""
 You are a Reviewer Agent.
@@ -60,22 +53,19 @@ Use "needs_revision" when the solution
 requires a correction.
 """
 
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=[
+    result = call_llm(
+        [
             {
                 "role": "user",
                 "content": prompt
             }
         ]
-    )
+    ).strip()
 
-    result = (
-        response
-        .choices[0]
-        .message
-        .content
-        .strip()
-    )
+    if result.startswith("```"):
+        result = result.strip("`")
+        if result.startswith("json"):
+            result = result[4:]
+        result = result.strip()
 
     return json.loads(result)

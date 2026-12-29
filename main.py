@@ -1,4 +1,4 @@
-from manager import run_manager
+from agent.manager import run_manager
 
 
 def main():
@@ -11,9 +11,16 @@ def main():
         "\nEnter your task: "
     )
 
-    state = run_manager(
-        task
-    )
+    try:
+        state = run_manager(
+            task
+        )
+    except ValueError as e:
+        print(f"\nInvalid input: {e}")
+        return
+    except RuntimeError as e:
+        print(f"\nAgent error: {e}")
+        return
 
     print("\n" + "=" * 50)
     print(" RESEARCH")

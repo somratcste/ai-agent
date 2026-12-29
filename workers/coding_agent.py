@@ -1,15 +1,5 @@
-from openai import OpenAI
-from dotenv import load_dotenv
-import os
-
-
-load_dotenv()
-
-
-client = OpenAI(
-    base_url=os.getenv("BASE_URL"),
-    api_key=os.getenv("API_KEY")
-)
+from llm import call_llm
+from logger import logger
 
 
 def write_code(
@@ -17,6 +7,8 @@ def write_code(
         research,
         feedback=""
 ):
+
+    logger.info("Coding Agent started")
 
     prompt = f"""
 You are a Coding Agent.
@@ -42,14 +34,11 @@ Return:
 2. Complete Python code
 """
 
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=[
+    return call_llm(
+        [
             {
                 "role": "user",
                 "content": prompt
             }
         ]
     )
-
-    return response.choices[0].message.content
