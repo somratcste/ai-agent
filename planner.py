@@ -1,7 +1,7 @@
-import os
-
-from dotenv import load_dotenv
 from openai import OpenAI
+from dotenv import load_dotenv
+import json
+import os
 
 
 load_dotenv()
@@ -26,53 +26,41 @@ Tool:
 Description:
 {tool.description}
 
+Input Schema:
+{tool.inputSchema}
+
 ----------------------------
 """
 
     return descriptions
 
 
-def planner(state, tools):
+def planner(
+        state,
+        tools
+):
 
-    tool_descriptions = build_tool_descriptions(tools)
+    tool_descriptions = (
+        build_tool_descriptions(tools)
+    )
 
     prompt = f"""
-You are an AI planner.
+You are an AI Planner.
 
-Your job is to select the next unfinished task
-and the best tool to complete it.
+Your job is to decide ONLY the
+next action.
 
 User Request:
 
 {state["user_request"]}
 
-Relevant Previous Memories:
-{state["memories"]}
-
-
-Tasks:
-
-{state["tasks"]}
-
-Pending Tasks:
-
-{[
-        item["task"]
-        for item in state["tasks"]
-        if item["status"] == "pending"
-    ]}
-
 Completed Actions:
 
 {state["actions"]}
 
-Observations:
+Previous Observations:
 
 {state["observations"]}
-
-Intermediate Results:
-
-{state["results"]}
 
 Available Tools:
 
@@ -80,36 +68,38 @@ Available Tools:
 
 Rules:
 
-1. Select only ONE pending task.
+1. Choose only ONE next action.
 
-2. The TASK must be copied EXACTLY from the
-   pending task list.
+2. Never repeat an action that has
+   already been completed.
 
-3. Do not change the task wording.
+3. Use the observations to decide
+   what is still required.
 
-4. Do not select a completed task.
+4. If the user's request has been
+   completely satisfied, return FINISH.
 
-5. Select the best available tool for that task.
+5. Return ONLY valid JSON.
 
-6. Use previous observations and results, and relevant memories.
+6. Do not explain your answer.
 
-7. If an action failed, reconsider the task.
+Use exactly this format:
 
-8. If there are no pending tasks,
-   return ONLY the word:
+{{
+    "tool": "tool_name",
+    "arguments": {{
+        "argument_name": "argument_value"
+    }}
+}}
 
-FINISH
+For FINISH, return:
 
-9. If tasks are still pending, return exactly
-   two lines in this format:
+{{
+    "tool": "FINISH",
+    "arguments": {{}}
+}}
 
-TASK: <exact pending task>
-TOOL: <tool_name>
-
-10. Do not explain anything.
-11. IF the request can be answered directly using conversational memory, standard knowledge, or if tasks list is empty/NONE, respond ONLY with: FINISH
-
-Next Decision:
+Next Action:
 """
 
     response = client.chat.completions.create(
@@ -126,4 +116,12 @@ Next Decision:
         ]
     )
 
-    return response.choices[0].message.content.strip()
+    result = (
+        response
+        .choices[0]
+        .message
+        .content
+        .strip()
+    )
+
+    return json.loads(result)

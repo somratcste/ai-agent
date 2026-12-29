@@ -3,26 +3,27 @@ from pathlib import Path
 from fastmcp import Client
 
 
-async def connect():
+async def connect(server):
 
-    """
-    Connect to the MCP Server.
-    """
+    target = (
+        Path(server)
+        if isinstance(server, str)
+        and not server.startswith(("http://", "https://"))
+        else server
+    )
 
-    client = Client(Path(__file__).parent / "server.py")
+    client = Client(target)
 
     await client.__aenter__()
 
-    print("Connected to MCP Server.")
+    print(
+        f"Connected to: {server}"
+    )
 
     return client
 
 
 async def disconnect(client):
-
-    """
-    Close the MCP connection.
-    """
 
     await client.__aexit__(
         None,
@@ -33,13 +34,7 @@ async def disconnect(client):
 
 async def discover_tools(client):
 
-    """
-    Retrieve all tools from the server.
-    """
-
-    tools = await client.list_tools()
-
-    return tools
+    return await client.list_tools()
 
 
 async def execute_tool(
@@ -48,20 +43,10 @@ async def execute_tool(
         arguments=None
 ):
 
-    """
-    Execute a tool.
-    """
-
     if arguments is None:
-
         arguments = {}
 
-    result = await client.call_tool(
-
+    return await client.call_tool(
         tool_name,
-
         arguments
-
     )
-
-    return result
