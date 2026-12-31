@@ -1,42 +1,129 @@
-from agent.manager import run_manager
+import asyncio
+
+from langgraph.types import Command
+
+from agent.mcp_client import (
+    connect,
+    disconnect,
+    discover_tools
+)
+
+from graph import build_graph
 
 
-def main():
+async def main():
 
-    print("=" * 50)
-    print(" INTELLIGENT MULTI-AGENT SYSTEM")
-    print("=" * 50)
-
-    task = input(
-        "\nEnter your task: "
-    )
+    client = await connect()
 
     try:
-        state = run_manager(
-            task
+
+        tools = await discover_tools(
+            client
         )
-    except ValueError as e:
-        print(f"\nInvalid input: {e}")
-        return
-    except RuntimeError as e:
-        print(f"\nAgent error: {e}")
-        return
 
-    print("\n" + "=" * 50)
-    print(" RESEARCH")
-    print("=" * 50)
-    print(state["research"])
+        print("\nAvailable Tools")
+        print("----------------")
 
-    print("\n" + "=" * 50)
-    print(" CODE")
-    print("=" * 50)
-    print(state["code"])
+        for tool in tools:
+            print(tool.name)
 
-    print("\n" + "=" * 50)
-    print(" REVIEW")
-    print("=" * 50)
-    print(state["review"])
+        graph = build_graph(
+            tools,
+            client
+        )
+
+        user_request = input(
+            "\nUser : "
+        )
+
+        initial_state = {
+
+            "user_request": user_request,
+
+            "current_step": 0,
+
+            "max_steps": 5,
+
+            "actions": [],
+
+            "observations": [],
+
+            "action": "",
+
+            "approval": "",
+
+            "finished": False,
+
+            "final_answer": ""
+        }
+
+        config = {
+            "configurable": {
+                "thread_id": "demo-1"
+            }
+        }
+
+        result = await graph.ainvoke(
+            initial_state,
+            config
+        )
+        while True:
+
+
+            interrupts = result.get(
+                "__interrupt__"
+            )
+
+            if not interrupts:
+                break
+
+            if interrupts:
+
+                interrupt_data = (
+                    interrupts[0].value
+                )
+
+                print(
+                    "\n=============================="
+                )
+
+                print(
+                    " HUMAN APPROVAL REQUIRED"
+                )
+
+                print(
+                    "=============================="
+                )
+
+                print(
+                    interrupt_data["message"]
+                )
+
+                print(
+                    "Tool:",
+                    interrupt_data["action"]
+                )
+
+                decision = input(
+                    "\nApprove? (yes/no): "
+                ).strip().lower()
+
+            result = await graph.ainvoke(
+                Command(
+                    resume=decision
+                ),
+                config
+            )
+
+        print("\nFinal State")
+        print("-----------")
+        print(result)
+
+    finally:
+
+        await disconnect(client)
 
 
 if __name__ == "__main__":
-    main()
+
+    asyncio.run(main())
