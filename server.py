@@ -48,5 +48,6 @@ def generate_password(length: int = 12):
     )
 
 if __name__ == "__main__":
-    print("Starting MCP server..")
+    import sys
+    print("Starting MCP server..", file=sys.stderr)
     mcp.run()
