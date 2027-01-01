@@ -1,3 +1,4 @@
+import inspect
 import json
 import os
 from pathlib import Path
@@ -44,6 +45,46 @@ TOOLS = [
     add_research_note,
     get_research_notes,
     verify_finding
+]
+
+
+def function_to_tool_schema(func):
+    signature = inspect.signature(func)
+    properties = {}
+    required = []
+
+    for name, param in signature.parameters.items():
+        if isinstance(param.default, bool) or param.annotation is bool:
+            param_type = "boolean"
+        elif isinstance(param.default, int) or param.annotation is int:
+            param_type = "integer"
+        elif isinstance(param.default, float) or param.annotation is float:
+            param_type = "number"
+        else:
+            param_type = "string"
+
+        properties[name] = {"type": param_type}
+
+        if param.default is inspect.Parameter.empty:
+            required.append(name)
+
+    return {
+        "type": "function",
+        "function": {
+            "name": func.__name__,
+            "description": inspect.getdoc(func) or "",
+            "parameters": {
+                "type": "object",
+                "properties": properties,
+                "required": required
+            }
+        }
+    }
+
+
+TOOL_SCHEMAS = [
+    function_to_tool_schema(tool) if callable(tool) else tool
+    for tool in TOOLS
 ]
 
 
@@ -179,7 +220,7 @@ def research_agent(
         response = client.chat.completions.create(
             model=MODEL,
             messages=messages,
-            tools=TOOLS
+            tools=TOOL_SCHEMAS
         )
 
         assistant_message = (
